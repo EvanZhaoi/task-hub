@@ -1,61 +1,32 @@
-# 所有外部镜像都固定到明确版本，离线构建时只使用已经下载到服务器的镜像。
-ARG PHP_IMAGE=php:8.5.13-fpm-trixie
-ARG NGINX_IMAGE=nginx:1.30.7-alpine3.24
+# 服务器使用已有的 PHP 镜像；OPcache 已内置，Redis 由 vendor 中的 Predis 连接。
+FROM php:8.5.13-fpm-trixie AS app
 
-# PHP 运行阶段安装 TaskHub 真正需要的扩展。
-FROM ${PHP_IMAGE} AS php-runtime
-
-ARG REDIS_EXTENSION_SHA256=0d5141f634bd1db6c1ddcda053d25ecf2c4fc1c395430d534fd3f8d51dd7f0b5
-
-# Redis 扩展由联网下载脚本提前保存，离线构建时不再访问 PECL。
-COPY deploy/cache/redis-6.3.0.tgz /tmp/redis-6.3.0.tgz
-
-RUN set -eux; \
-    docker-php-ext-install -j"$(nproc)" \
-        opcache \
-        pdo_mysql; \
-    echo "${REDIS_EXTENSION_SHA256}  /tmp/redis-6.3.0.tgz" | sha256sum --check; \
-    yes '' | pecl install /tmp/redis-6.3.0.tgz; \
-    docker-php-ext-enable redis; \
-    apt-get purge -y --auto-remove ${PHPIZE_DEPS}; \
-    rm -rf /var/lib/apt/lists/* /tmp/pear ~/.pearrc
+RUN docker-php-ext-install -j2 pdo_mysql
 
 COPY docker/php/taskhub.ini /usr/local/etc/php/conf.d/zz-taskhub.ini
 COPY docker/php/taskhub-fpm.conf /usr/local/etc/php-fpm.d/zz-taskhub.conf
+COPY docker/scripts/container-entrypoint.sh /usr/local/bin/taskhub-entrypoint
 
 WORKDIR /var/www/html
 
-# 最终 PHP 应用镜像直接使用开发机生成的 vendor 和 public/build。
-FROM php-runtime AS app
+# 只复制运行文件，不把生产密钥、开发缓存或解压目录里的其他文件带进镜像。
+COPY app ./app
+COPY bootstrap ./bootstrap
+COPY config ./config
+COPY public ./public
+COPY resources/views ./resources/views
+COPY routes ./routes
+COPY vendor ./vendor
+COPY artisan composer.json composer.lock ./
 
-COPY . .
-
-RUN test -f vendor/autoload.php \
-    && test -f public/build/manifest.json \
-    && mkdir -p \
-        storage/app/private \
-        storage/app/public \
-        storage/framework/cache/data \
-        storage/framework/sessions \
-        storage/framework/views \
-        storage/logs \
-        bootstrap/cache
-
-COPY docker/scripts/container-entrypoint.sh /usr/local/bin/taskhub-entrypoint
-
-RUN chmod +x /usr/local/bin/taskhub-entrypoint \
+# 上传自 Mac 的目录可能仅属主可读。仅运行目录允许 PHP 写入。
+RUN chmod 755 /usr/local/bin/taskhub-entrypoint \
+    && chmod -R a+rX /var/www/html \
+    && test -s public/build/manifest.json \
+    && php -r 'require "vendor/autoload.php"; exit(class_exists(\Predis\Client::class) && extension_loaded("pdo_mysql") ? 0 : 1);' \
+    && mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
+        storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
 ENTRYPOINT ["taskhub-entrypoint"]
 CMD ["php-fpm", "-F"]
-
-# Nginx 镜像只保存公开静态文件和反向代理配置，不包含 PHP 源码与密钥。
-FROM ${NGINX_IMAGE} AS web
-
-COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
-COPY public /var/www/html/public
-
-EXPOSE 80
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD wget -q -O /dev/null http://127.0.0.1/up || exit 1

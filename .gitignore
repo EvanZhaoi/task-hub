@@ -25,6 +25,9 @@ _ide_helper.php
 .env
 .env.backup
 .env.production
+.env.development
+.env.testing
+/dist/
 .env.local
 .env.*.local
 /auth.json
