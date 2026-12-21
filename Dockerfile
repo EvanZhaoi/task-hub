@@ -31,7 +31,10 @@ RUN chmod 755 /usr/local/bin/taskhub-entrypoint \
 # PHP-FPM、调度器和 docker compose exec 默认使用同一账号，避免生成 root 属主的日志。
 # Tinker 在可写的临时目录创建用户配置，不需要开放项目目录的写权限。
 ENV HOME=/tmp
+# 发布包可能保留 Mac 上的 0600 权限，配置由 root 持有、运行账号只读。
+RUN chmod 0644 /usr/local/etc/php/conf.d/zz-taskhub.ini /usr/local/etc/php-fpm.d/zz-taskhub.conf
 USER www-data
+RUN test -r /usr/local/etc/php/conf.d/zz-taskhub.ini && php-fpm -t
 
 ENTRYPOINT ["taskhub-entrypoint"]
 CMD ["php-fpm", "-F"]
