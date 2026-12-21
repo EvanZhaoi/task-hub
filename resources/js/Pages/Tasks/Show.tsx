@@ -164,8 +164,8 @@ export default function TaskShow({
                 </div>
             ) : null}
 
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-                <div className="space-y-5">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="min-w-0 space-y-5">
                     <Card>
                         <CardContent className="p-6">
                             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -259,7 +259,7 @@ export default function TaskShow({
                     </Card>
                 </div>
 
-                <aside className="space-y-5">
+                <aside className="min-w-0 space-y-5">
                     <Card>
                         <CardContent className="space-y-3 p-5">
                             <SectionTitle title="任务信息" />
@@ -497,10 +497,10 @@ function BidList({ bids, overview, returnTo, taskId }: BidListProps) {
 
             return (
                 <div className="overflow-hidden rounded-lg border border-[#e5e7eb] bg-white" key={bid.id}>
-                    <div className="flex items-stretch gap-2 bg-[#fbfbfc] p-2">
+                    <div className="@container flex items-stretch gap-2 bg-[#fbfbfc] p-2">
                         <button
                             aria-expanded={isExpanded}
-                            className="grid min-w-0 flex-1 cursor-pointer grid-cols-2 items-center gap-x-4 gap-y-2 rounded-md px-2 py-2 text-left hover:bg-white md:grid-cols-[110px_minmax(0,1fr)_130px_150px_24px]"
+                            className="grid min-w-0 flex-1 cursor-pointer grid-cols-2 items-center gap-x-4 gap-y-2 rounded-md px-2 py-2 text-left hover:bg-white @min-[720px]:grid-cols-[110px_minmax(0,1fr)_130px_150px_24px]"
                             onClick={() => toggleBid(bid.id)}
                             type="button"
                         >
@@ -819,7 +819,7 @@ function InfoItem({ label, value }: { label: string; value: string }) {
     return (
         <div className="min-w-0">
             <div className="text-xs text-[#9ca3af]">{label}</div>
-            <div className="mt-1 min-w-0 truncate text-sm font-medium text-[#1a1a1a]">{value}</div>
+            <div className="mt-1 min-w-0 truncate text-sm font-medium text-[#1a1a1a]" title={value}>{value}</div>
         </div>
     );
 }
