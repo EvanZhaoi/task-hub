@@ -2,7 +2,6 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { defineConfig } from 'vite';
-import { bunny } from 'laravel-vite-plugin/fonts';
 import laravel from 'laravel-vite-plugin';
 
 export default defineConfig({
@@ -19,12 +18,6 @@ export default defineConfig({
             input: ['resources/js/app.tsx'],
             // PHP/Blade/React 文件变化时自动刷新浏览器。
             refresh: true,
-            fonts: [
-                // 当前项目额外使用 Bunny Fonts 加载 Instrument Sans，不是 Inertia 必需配置。
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
-                }),
-            ],
         }),
         react(),
         tailwindcss(),

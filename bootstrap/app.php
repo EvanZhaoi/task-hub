@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\UseJsonForHealthCheck;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // /up 不经过 web 中间件组，单独指定健康检查的响应格式。
+        $middleware->append(UseJsonForHealthCheck::class);
+
         $middleware->web(append: [
             // Inertia 共享 props 和根 Blade 配置必须挂到 web 中间件组。
             HandleInertiaRequests::class,
