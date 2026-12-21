@@ -28,5 +28,10 @@ RUN chmod 755 /usr/local/bin/taskhub-entrypoint \
         storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
+# PHP-FPM、调度器和 docker compose exec 默认使用同一账号，避免生成 root 属主的日志。
+# Tinker 在可写的临时目录创建用户配置，不需要开放项目目录的写权限。
+ENV HOME=/tmp
+USER www-data
+
 ENTRYPOINT ["taskhub-entrypoint"]
 CMD ["php-fpm", "-F"]
