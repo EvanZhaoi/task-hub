@@ -1,3 +1,4 @@
+import { SystemLabel } from '@/components/tasks/SystemPicker';
 import { Link } from '@inertiajs/react';
 import { CalendarCheck, Users } from 'lucide-react';
 
@@ -47,6 +48,7 @@ export default function AssignedTasks({ assignments, filters }: AssignedTasksPro
                                                 >
                                                     {assignment.title}
                                                 </Link>
+                                                <SystemLabel name={assignment.systemName} />
                                                 <Badge className="shrink-0" variant="default">
                                                     {assignment.role === 'OWNER' ? '任务负责人' : '协作成员'}
                                                 </Badge>

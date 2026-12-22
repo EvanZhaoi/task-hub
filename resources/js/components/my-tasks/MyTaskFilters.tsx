@@ -1,3 +1,4 @@
+import { SystemPicker } from '@/components/tasks/SystemPicker';
 import { Link } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,9 @@ export function MyTaskFilters({ action, filters, placeholder, statusOptions }: M
                     />
                 </div>
 
+                <div className="min-w-0 md:w-56">
+                    <SystemPicker key={filters.system} value={filters.system} />
+                </div>
                 <div className="flex items-center gap-2">
                     <Button className="flex-1 md:flex-none" type="submit">
                         查询
@@ -61,6 +65,7 @@ export function MyTaskFilters({ action, filters, placeholder, statusOptions }: M
                                 : 'border border-[#e5e7eb] text-[#6e6e80] hover:border-[#c7d2fe] hover:bg-[#fafaff] hover:text-[#4f46e5]',
                         )}
                         href={urlWithQuery(action, {
+                            system: filters.system || null,
                             keyword: filters.keyword || null,
                             status: option.value === 'ALL' ? null : option.value,
                         })}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\SendDevelopmentNotificationsService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -25,3 +26,9 @@ Artisan::command('taskhub:sync-external-directories', function (): int {
 Schedule::command('taskhub:expire-open-tasks')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// 单独处理开发邀请和直接指派通知，不依赖个人登录 Token。
+Artisan::command('taskhub:send-development-notifications', function (SendDevelopmentNotificationsService $service) {
+    $service->execute();
+});
+Schedule::command('taskhub:send-development-notifications')->everyMinute()->withoutOverlapping(10);

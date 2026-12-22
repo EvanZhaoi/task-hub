@@ -14,6 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Task extends Model
 {
+    // 没有扩展记录的历史任务仍可正常查看。
+    public function development(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TaskDevelopment::class, 'task_id');
+    }
+
     protected $table = 'task';
 
     // 现有数据库结构使用 BIGINT 主键；当前阶段不让 Laravel 自动递增写入。

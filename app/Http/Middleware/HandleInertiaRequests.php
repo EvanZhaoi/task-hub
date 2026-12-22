@@ -35,6 +35,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 // 只共享页面展示需要的字段，邮箱、token 和外部接口原始数据不得发送到浏览器。
                 'user' => $this->sharedUser($request),
+                'developer' => fn () => $request->session()->has('sso_user.employeeNo')
+                    && \App\Models\UserSubscription::developers()->where('employee_no', $request->session()->get('sso_user.employeeNo'))->exists(),
                 // 角色来自 taskhub_user_role 表，登录时写入 Session，前端只用于展示。
                 'roles' => $request->session()->get('taskhub_roles', []),
             ],

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DevelopmentSystem;
+use App\Models\TaskDevelopment;
+
 use App\Models\Task;
 use App\Services\CurrentUserService;
 use App\Services\RichTextSanitizer;
@@ -36,12 +39,15 @@ class PublishedTaskController extends Controller
                 'bids as bid_count' => fn (Builder $query): Builder => $query->where('status', '!=', 'WITHDRAWN'),
             ]);
 
+        $query->with('development');
+        TaskDevelopment::filter($query, $filters['system']);
         $this->applyFilters($query, $filters);
 
         $paginator = $query->latest('created_at')->paginate(10)->withQueryString();
 
         return Inertia::render('MyTasks/Published', [
             'filters' => $filters,
+            'systems' => DevelopmentSystem::options(),
             'tasks' => $this->pagination(
                 $paginator,
                 fn (Task $task): array => $this->item($task, $richTextSanitizer),
@@ -59,6 +65,7 @@ class PublishedTaskController extends Controller
         $status = (string) $request->query('status', 'ALL');
 
         return [
+            'system' => $request->string('system')->toString(),
             'keyword' => trim((string) $request->query('keyword', '')),
             'status' => in_array($status, self::STATUSES, true) ? $status : 'ALL',
         ];
@@ -98,6 +105,7 @@ class PublishedTaskController extends Controller
         return [
             'id' => (string) $task->id,
             'title' => $task->title,
+            'systemName' => $task->development?->system_name_snapshot ?? '未设置',
             'description' => $richTextSanitizer->clean($task->description),
             'amountLabel' => '¥'.number_format((float) ($task->final_amount ?? $task->budget), 2),
             'amountType' => $task->final_amount === null ? 'BUDGET' : 'FINAL',

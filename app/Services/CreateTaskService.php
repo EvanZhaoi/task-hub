@@ -31,6 +31,7 @@ class CreateTaskService
         private readonly PaymentAccountClient $paymentAccounts,
         private readonly RichTextSanitizer $richTextSanitizer,
         private readonly SnowflakeId $ids,
+        private readonly RegisterDevelopmentTaskService $development,
     ) {}
 
     /**
@@ -55,6 +56,7 @@ class CreateTaskService
 
         DB::transaction(function () use ($attachments, $paymentAccount, $user, $validated): void {
             $task = $this->createTask($validated, $paymentAccount, $user);
+            $this->development->execute($task, $validated['system']);
 
             $this->createTaskCreatedEvent($task, $user);
             $this->createTaskPublishedEvent($task, $user, count($attachments));

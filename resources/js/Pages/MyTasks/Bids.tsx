@@ -1,3 +1,4 @@
+import { SystemLabel } from '@/components/tasks/SystemPicker';
 import { Link } from '@inertiajs/react';
 import { CalendarDays, Users } from 'lucide-react';
 import type { ComponentProps } from 'react';
@@ -49,6 +50,7 @@ export default function MyBids({ bids, filters }: MyBidsProps) {
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <Link className="truncate text-base font-semibold hover:text-[#5e6ad2]" href={taskDetailUrl(bid.taskId)}>{bid.taskTitle}</Link>
+                                                    <SystemLabel name={bid.systemName} />
                                                     <Badge variant={state.variant}>{state.label}</Badge>
                                                     <Badge variant="default">{bid.role === 'OWNER' ? '主投标人' : '协作成员'}</Badge>
                                                 </div>

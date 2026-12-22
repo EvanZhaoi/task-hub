@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DevelopmentSystem;
+use App\Models\TaskDevelopment;
+
 use App\Http\Requests\StoreTaskRequest;
 use App\Integrations\Payment\PaymentAccount;
 use App\Integrations\Payment\PaymentAccountClient;
@@ -87,6 +90,8 @@ class TaskController extends Controller
                 'bids as bid_count' => fn (Builder $query): Builder => $query->where('status', '!=', 'WITHDRAWN'),
             ]);
 
+        $query->with('development');
+        TaskDevelopment::filter($query, $filters['system']);
         $this->applyFilters($query, $filters);
 
         $paginator = $query
@@ -108,6 +113,7 @@ class TaskController extends Controller
 
         return Inertia::render('Tasks/Index', [
             'filters' => $filters,
+            'systems' => DevelopmentSystem::options(),
             'paymentAccountOptions' => $this->paymentAccountOptions($paymentAccounts, $currentUser->accessToken()),
             // 直接指派复用人员目录，浏览器只接收选择器需要的最小字段。
             'personnelOptions' => $personnelDirectory['options'],
@@ -187,6 +193,7 @@ class TaskController extends Controller
         $employeeNo = $currentUser->employeeNo();
 
         $task->load([
+            'development.system',
             // 任务发布附件用于详情页直接展示 attachment_name。
             'attachments' => fn ($query) => $query->latest('created_at'),
             // 执行成员按 OWNER 优先、ID 稳定排序，用于选标后的任务成员展示。
@@ -262,6 +269,7 @@ class TaskController extends Controller
         $complexity = (string) $request->query('complexity', 'ALL');
 
         return [
+            'system' => $request->string('system')->toString(),
             'keyword' => $keyword,
             // 非法枚举统一回到 ALL，避免用户改 URL 导致 SQL 查询异常。
             'status' => in_array($status, self::STATUSES, true) ? $status : 'ALL',
@@ -325,6 +333,7 @@ class TaskController extends Controller
             // JS number 对大整数不安全，前端统一把业务 ID 当字符串展示和传递。
             'id' => (string) $task->id,
             'title' => $task->title,
+            'systemName' => $task->development?->system_name_snapshot ?? '未设置',
             // 新数据会在保存前清洗；这里再清洗一次是为了兼容历史数据，避免旧脏数据进入 Viewer。
             'description' => $richTextSanitizer->clean($task->description),
             'amountLabel' => $this->amountLabel($task),
@@ -369,6 +378,7 @@ class TaskController extends Controller
         return [
             'id' => (string) $task->id,
             'title' => $task->title,
+            'systemName' => $task->development?->system_name_snapshot ?? '未设置',
             'description' => $richTextSanitizer->clean($task->description),
             'amountLabel' => $this->amountLabel($task),
             'amountType' => $task->final_amount === null ? 'BUDGET' : 'FINAL',
@@ -389,6 +399,7 @@ class TaskController extends Controller
                 ?? $createdBySnapshot['avatarId']
                 ?? null,
             'departmentName' => $createdBySnapshot['departmentName'] ?? null,
+            'systemOwner' => $task->development?->system?->owner_name,
             'paymentAccountId' => $task->payment_account_id,
             'paymentAccountName' => $paymentAccountSnapshot['accountName'] ?? null,
             'paymentDepartmentName' => $paymentAccountSnapshot['departmentName'] ?? null,
@@ -697,7 +708,7 @@ class TaskController extends Controller
             ['value' => 'ALL', 'label' => '全部'],
             ['value' => 'LOW', 'label' => '低'],
             ['value' => 'MEDIUM', 'label' => '中等'],
-            ['value' => 'HIGH', 'label' => '复杂'],
+            ['value' => 'HIGH', 'label' => '高'],
         ];
     }
 

@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
+require_once __DIR__.'/../Support/TaskFixtures.php';
+
 test('the inertia application shell responds successfully', function (): void {
     // Feature Test 不需要真实加载 Vite 资源；withoutVite 可以避免测试依赖前端构建产物。
     $this->withoutVite();
@@ -217,6 +219,7 @@ test('authenticated users can publish a bidding task with attachment id and name
             'biddingDeadline' => now()->addDay()->format('Y-m-d\TH:i'),
             'complexity' => 'MEDIUM',
             'isUrgent' => true,
+            'system' => 'OTHER',
             'impactScope' => 'COMPANY',
             'paymentAccountId' => 'PAY001',
             'attachments' => [
@@ -357,6 +360,7 @@ test('authenticated users can publish a direct task with owner and collaborators
             // DIRECT 不提交 biddingDeadline，后端也不会为它保存招标截止时间。
             'complexity' => 'HIGH',
             'isUrgent' => false,
+            'system' => 'OTHER',
             'impactScope' => 'DIVISION',
             'paymentAccountId' => 'PAY001',
             'ownerEmployeeNo' => 'E20001',
@@ -457,6 +461,7 @@ test('direct task publishing rejects members outside the personnel directory', f
             'expectedDelivery' => now()->addDays(5)->toDateString(),
             'complexity' => 'LOW',
             'isUrgent' => false,
+            'system' => 'OTHER',
             'impactScope' => 'DEPARTMENT',
             'paymentAccountId' => 'PAY001',
             'ownerEmployeeNo' => 'E99999',
@@ -514,6 +519,7 @@ test('direct task publishing rejects an owner repeated as collaborator', functio
             'expectedDelivery' => now()->addDays(5)->toDateString(),
             'complexity' => 'LOW',
             'isUrgent' => false,
+            'system' => 'OTHER',
             'impactScope' => 'DEPARTMENT',
             'paymentAccountId' => 'PAY001',
             'ownerEmployeeNo' => 'E20001',
@@ -2692,9 +2698,17 @@ test('authenticated users can query the three personal task workspaces', functio
         'X-Inertia-Version' => inertiaVersionForTest(),
     ];
 
+    DB::table('task_development')->insert([
+        'task_id' => 31001, 'system_type' => 'NEW', 'system_name_snapshot' => '新系统开发',
+    ]);
+    foreach (['published' => 'tasks', 'bids' => 'bids', 'assignments' => 'assignments'] as $path => $prop) {
+        $this->withSession($session)->withHeaders($headers)->get("/my-tasks/{$path}?system=OTHER")
+            ->assertOk()->assertJsonPath("props.{$prop}.meta.total", 0);
+    }
+
     $this->withSession($session)
         ->withHeaders($headers)
-        ->get('/my-tasks/published?status=OPEN&keyword='.urlencode('接口'))
+        ->get('/my-tasks/published?system=NEW&status=OPEN&keyword='.urlencode('接口'))
         ->assertOk()
         ->assertJsonPath('component', 'MyTasks/Published')
         ->assertJsonPath('props.tasks.meta.total', 1)
@@ -2703,7 +2717,7 @@ test('authenticated users can query the three personal task workspaces', functio
 
     $this->withSession($session)
         ->withHeaders($headers)
-        ->get('/my-tasks/bids?status=ACTIVE&keyword='.urlencode('联合'))
+        ->get('/my-tasks/bids?system=NEW&status=ACTIVE&keyword='.urlencode('联合'))
         ->assertOk()
         ->assertJsonPath('component', 'MyTasks/Bids')
         ->assertJsonPath('props.bids.meta.total', 1)
@@ -2712,7 +2726,7 @@ test('authenticated users can query the three personal task workspaces', functio
 
     $this->withSession($session)
         ->withHeaders($headers)
-        ->get('/my-tasks/assignments?status=ASSIGNED&keyword='.urlencode('报表'))
+        ->get('/my-tasks/assignments?system=UNSET&status=ASSIGNED&keyword='.urlencode('报表'))
         ->assertOk()
         ->assertJsonPath('component', 'MyTasks/Assignments')
         ->assertJsonPath('props.assignments.meta.total', 1)
@@ -2826,135 +2840,4 @@ function insertAssignedTaskForCompletion(int $taskId, int $version): void
             'created_at' => now(),
         ],
     ]);
-}
-
-/**
- * 返回任务发布者的测试 Session，避免完成流程测试重复拼装认证上下文。
- */
-function taskCreatorSession(string $accessToken): array
-{
-    return [
-        CurrentUserService::SESSION_KEY => [
-            'employeeNo' => 'E10001',
-            'displayName' => '任务发布者',
-        ],
-        CurrentUserService::ROLE_SESSION_KEY => [],
-        CurrentUserService::TOKEN_SESSION_KEY => [
-            'accessToken' => $accessToken,
-            'expiresAt' => now()->addHour()->toISOString(),
-        ],
-    ];
-}
-
-/**
- * 为任务大厅相关测试创建最小 SQLite 表结构。
- *
- * 测试环境不执行正式 MySQL schema.sql，因此只创建 Controller 当前查询和写入会用到的字段。
- */
-function createTaskHallTables(): void
-{
-    // SQLite 内存库在同一测试进程内可能复用连接；创建前先清理，保证测试互不影响。
-    Schema::dropIfExists('task_event');
-    Schema::dropIfExists('task_assignee');
-    Schema::dropIfExists('attachment_ref');
-    Schema::dropIfExists('bid_member');
-    Schema::dropIfExists('bid');
-    Schema::dropIfExists('task');
-
-    // 这里只创建 TaskController@index 需要的最小字段，不复制完整 schema.sql。
-    // 完整数据库设计仍以 database/schema.sql 为准。
-    Schema::create('task', function (Blueprint $table): void {
-        $table->unsignedBigInteger('id')->primary();
-        $table->string('title', 200);
-        $table->longText('description')->nullable();
-        $table->string('payment_account_id', 64);
-        $table->json('payment_account_snapshot')->nullable();
-        $table->decimal('budget', 18, 2);
-        $table->decimal('final_amount', 18, 2)->nullable();
-        $table->date('expected_delivery');
-        $table->date('final_delivery')->nullable();
-        $table->timestamp('bidding_deadline')->nullable();
-        $table->string('status', 20);
-        $table->string('assignment_type', 20);
-        $table->string('complexity', 20);
-        // 是否紧急与复杂度独立，默认 false 兼容普通历史任务。
-        $table->boolean('is_urgent')->default(false);
-        $table->string('impact_scope', 20)->default('DEPARTMENT');
-        $table->string('created_by', 32);
-        $table->json('created_by_snapshot')->nullable();
-        $table->unsignedBigInteger('assigned_bid_id')->nullable();
-        $table->string('primary_assignee_id', 32)->nullable();
-        $table->bigInteger('version')->default(0);
-        $table->timestamp('completed_at')->nullable();
-        $table->timestamps();
-        $table->string('updated_by', 32)->nullable();
-    });
-
-    // bid 表只需要支持 active_bid_count 和 PENDING_SELECTION 的 whereHas 查询。
-    Schema::create('bid', function (Blueprint $table): void {
-        $table->unsignedBigInteger('id')->primary();
-        $table->unsignedBigInteger('task_id');
-        $table->decimal('amount', 18, 2);
-        $table->date('delivery_date');
-        $table->text('proposal')->nullable();
-        $table->string('status', 20);
-        $table->integer('revision_no')->default(1);
-        $table->string('active_key', 160)->nullable();
-        $table->timestamp('withdrawn_at')->nullable();
-        $table->timestamps();
-    });
-
-    Schema::create('bid_member', function (Blueprint $table): void {
-        $table->unsignedBigInteger('id')->primary();
-        $table->unsignedBigInteger('bid_id');
-        $table->string('user_id', 32);
-        $table->string('role', 20);
-        $table->timestamp('created_at')->nullable();
-    });
-
-    Schema::create('task_assignee', function (Blueprint $table): void {
-        $table->unsignedBigInteger('id')->primary();
-        $table->unsignedBigInteger('task_id');
-        $table->string('user_id', 32);
-        $table->string('role', 20);
-        $table->timestamp('created_at')->nullable();
-    });
-
-    Schema::create('attachment_ref', function (Blueprint $table): void {
-        $table->unsignedBigInteger('id')->primary();
-        $table->string('owner_type', 30);
-        $table->unsignedBigInteger('owner_id');
-        $table->string('attachment_id', 128);
-        $table->string('attachment_name', 255);
-        $table->string('uploaded_by', 32);
-        $table->timestamp('created_at')->nullable();
-    });
-
-    Schema::create('task_event', function (Blueprint $table): void {
-        $table->unsignedBigInteger('id')->primary();
-        $table->unsignedBigInteger('task_id');
-        $table->string('event_type', 40);
-        $table->string('operator_id', 32)->nullable();
-        $table->string('operator_name', 100)->nullable();
-        $table->string('from_status', 20)->nullable();
-        $table->string('to_status', 20)->nullable();
-        $table->string('related_type', 30)->nullable();
-        $table->unsignedBigInteger('related_id')->nullable();
-        $table->json('event_data')->nullable();
-        $table->string('remark', 500)->nullable();
-        $table->timestamp('created_at')->nullable();
-    });
-}
-
-/**
- * 获取测试请求使用的 Inertia 资源版本。
- *
- * 如果本地存在 Vite build manifest，就返回真实版本；否则返回空字符串配合 withoutVite 使用。
- */
-function inertiaVersionForTest(): string
-{
-    $manifest = public_path('build/manifest.json');
-
-    // 如果本地存在 build manifest，就用 Inertia 的真实版本算法；否则返回空字符串配合 withoutVite。
-    return file_exists($manifest) ? hash_file('xxh128', $manifest) : '';
 }

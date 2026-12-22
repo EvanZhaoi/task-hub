@@ -1,3 +1,4 @@
+import { SystemLabel } from '@/components/tasks/SystemPicker';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CalendarDays, Gavel, Plus } from 'lucide-react';
 
@@ -62,6 +63,7 @@ export default function PublishedTasks({ filters, tasks }: PublishedTasksProps) 
                                                 <Link className="truncate text-base font-semibold hover:text-[#5e6ad2]" href={taskDetailUrl(task.id)}>
                                                     {task.title}
                                                 </Link>
+                                                <SystemLabel name={task.systemName} />
                                                 <TaskAttributeBadges
                                                     complexity={task.complexity}
                                                     displayStatus={task.displayStatus}

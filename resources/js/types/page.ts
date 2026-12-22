@@ -27,6 +27,7 @@ export type SharedPageProps = {
     };
     // auth 来自 HandleInertiaRequests.php，全站页面都可以通过 usePage() 读取。
     auth?: {
+        developer?: boolean;
         user?: CurrentUser | null;
         // roles 来自本地 taskhub_user_role 表，前端只做展示和轻量 UI 控制。
         roles?: string[];

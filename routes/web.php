@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DevelopmentSystemController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\AssignedTaskController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BidController;
@@ -30,6 +32,10 @@ Route::post('/logout', [SsoController::class, 'logout'])->name('sso.logout');
 
 // 业务页面统一受 SSO Session 保护；未登录时会被 EnsureSsoAuthenticated 重定向到 /login。
 Route::middleware(EnsureSsoAuthenticated::class)->group(function (): void {
+    Route::get('/systems', [DevelopmentSystemController::class, 'index']);
+    Route::post('/systems', [DevelopmentSystemController::class, 'save']);
+    Route::put('/systems/{system}', [DevelopmentSystemController::class, 'save'])->whereNumber('system');
+    Route::put('/settings/developer', SubscriptionController::class);
     Route::get('/tasks', [TaskController::class, 'index'])->name('tasks.index');
     // “我的任务”菜单直接进入三个独立工作页面，不增加只负责二次跳转的中间页。
     Route::get('/my-tasks/published', PublishedTaskController::class)->name('my-tasks.published');

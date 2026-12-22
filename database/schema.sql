@@ -24,6 +24,7 @@ USE `taskhub`;
 
 -- 重新初始化 schema 时按依赖关系删除表；删除完成后立即恢复外键检查。
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS notification_outbox, task_development, user_subscription, development_system;
 DROP TABLE IF EXISTS `task_event`;
 DROP TABLE IF EXISTS `task_change_request`;
 DROP TABLE IF EXISTS `attachment_ref`;
@@ -41,6 +42,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 --    历史展示信息使用 JSON 快照；权限判断必须走实时外部人员接口。
 -- ============================================================
 CREATE TABLE `task` (
+  business_type VARCHAR(32) NOT NULL DEFAULT 'DEVELOPMENT',
   `id`                       BIGINT UNSIGNED NOT NULL COMMENT '雪花 ID',
   `title`                    VARCHAR(200)    NOT NULL COMMENT '任务标题',
   `description`              LONGTEXT                 COMMENT '富文本任务描述（HTML）',
@@ -310,3 +312,52 @@ ALTER TABLE `task_event`
 -- 初始化数据（可选，演示用）
 -- ============================================================
 -- 实际部署时由 Phase 1 启动后跑 seed 脚本
+
+CREATE TABLE development_system (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  owner_employee_no VARCHAR(32) NOT NULL,
+  owner_name VARCHAR(120) NOT NULL,
+  owner_department VARCHAR(512) NULL,
+  created_by VARCHAR(32) NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_ci;
+
+CREATE TABLE task_development (
+  task_id BIGINT UNSIGNED PRIMARY KEY,
+  system_id BIGINT UNSIGNED NULL,
+  system_type VARCHAR(16) NOT NULL,
+  system_name_snapshot VARCHAR(100) NOT NULL,
+  FOREIGN KEY (task_id) REFERENCES task(id),
+  FOREIGN KEY (system_id) REFERENCES development_system(id),
+  INDEX (system_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE user_subscription (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  employee_no VARCHAR(32) NOT NULL,
+  subscription_type VARCHAR(32) NOT NULL,
+  display_name VARCHAR(120) NOT NULL,
+  email VARCHAR(254) NULL,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE (subscription_type, employee_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE notification_outbox (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  task_id BIGINT UNSIGNED NOT NULL,
+  notification_type VARCHAR(32) NOT NULL,
+  employee_no VARCHAR(32) NOT NULL,
+  email VARCHAR(254) NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+  attempts INT UNSIGNED NOT NULL DEFAULT 0,
+  available_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE (task_id, notification_type, employee_no),
+  INDEX (status, available_at, id),
+  FOREIGN KEY (task_id) REFERENCES task(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

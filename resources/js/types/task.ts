@@ -52,6 +52,7 @@ export type TaskListItem = {
     // 后端把 BIGINT ID 转成 string，避免 JavaScript number 精度风险。
     id: string;
     title: string;
+    systemName: string;
     // 列表页描述是后端截断后的摘要，不是完整任务说明。
     description: string;
     amountLabel: string;
@@ -113,6 +114,7 @@ export type PaginatedTasks = {
 };
 
 export type TaskFilters = {
+    system: string;
     // 与任务大厅 GET 表单字段一一对应。
     keyword: string;
     status: string;
@@ -180,6 +182,7 @@ export type TaskEventItem = {
 export type TaskDetail = {
     id: string;
     title: string;
+    systemName: string;
     description: string;
     amountLabel: string;
     amountType: 'BUDGET' | 'FINAL';
@@ -198,6 +201,7 @@ export type TaskDetail = {
     createdByName: string;
     createdByAvatarId: string | null;
     departmentName: string | null;
+    systemOwner?: string | null;
     paymentAccountId: string;
     paymentAccountName: string | null;
     paymentDepartmentName: string | null;
@@ -243,6 +247,7 @@ export type TaskShowProps = {
 };
 
 export type PersonalTaskFilters = {
+    system: string;
     keyword: string;
     status: string;
 };
@@ -250,6 +255,7 @@ export type PersonalTaskFilters = {
 export type PublishedTaskItem = {
     id: string;
     title: string;
+    systemName: string;
     description: string;
     amountLabel: string;
     amountType: 'BUDGET' | 'FINAL';
@@ -282,6 +288,7 @@ export type MyBidItem = {
     id: string;
     taskId: string;
     taskTitle: string;
+    systemName: string;
     taskStatus: TaskDatabaseStatus | null;
     status: BidStatus;
     role: BidMemberRole;
@@ -301,6 +308,7 @@ export type MyBidsProps = {
 export type AssignedTaskItem = {
     taskId: string;
     title: string;
+    systemName: string;
     description: string;
     status: Extract<TaskDatabaseStatus, 'ASSIGNED' | 'COMPLETED' | 'CANCELLED'>;
     role: BidMemberRole;

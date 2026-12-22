@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
@@ -26,7 +26,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
+import { OptionPicker } from '@/components/common/OptionPicker';
+import { SystemLabel, SystemPicker } from '@/components/tasks/SystemPicker';
 import { cn } from '@/lib/utils';
 import { formatDepartmentName } from '@/utils/personnel';
 import type { SharedPageProps } from '@/types/page';
@@ -44,6 +45,7 @@ import { useState, type ReactNode } from 'react';
 
 type TaskCreateForm = {
     assignmentType: TaskAssignmentType;
+    system: string;
     title: string;
     description: string;
     budget: string;
@@ -75,6 +77,7 @@ function filterUrl(nextFilters: Partial<TaskFilters>, filters: TaskFilters): str
 
     return urlWithQuery('/tasks', {
         keyword: merged.keyword,
+        system: merged.system || null,
         status: merged.status === 'ALL' ? null : merged.status,
         complexity: merged.complexity === 'ALL' ? null : merged.complexity,
     });
@@ -115,10 +118,12 @@ export default function TaskIndex({
     tasks,
 }: TaskIndexProps) {
     const { flash } = usePage<SharedPageProps>().props;
+    const [complexity, setComplexity] = useState(filters.complexity);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [uploadedAttachments, setUploadedAttachments] = useState<UploadedTaskAttachment[]>([]);
     const form = useForm<TaskCreateForm>({
         assignmentType: 'BIDDING',
+        system: '',
         title: '',
         description: '',
         budget: '',
@@ -234,6 +239,15 @@ export default function TaskIndex({
                                     </p>
                                 </Field>
 
+                                <Field label="关联系统" message={form.errors.system} required>
+                                    <SystemPicker value={form.data.system} onChange={value => form.setData('system', value)} />
+                                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#6e6e80]">
+                                        <a href="/systems" target="_blank" rel="noopener" className="hover:underline">查看系统目录 ↗</a>
+                                        <button type="button" className="cursor-pointer text-[#5e6ad2] hover:underline"
+                                            onClick={() => router.reload({ only: ['systems'] })}>刷新列表</button>
+                                    </div>
+                                </Field>
+
                                 <Field label="任务标题" message={form.errors.title} required>
                                     <Input
                                         autoFocus
@@ -272,18 +286,9 @@ export default function TaskIndex({
                                     </div>
 
                                     <Field label="复杂度" message={form.errors.complexity} required>
-                                        <NativeSelect
-                                            className="w-full min-w-0"
-                                            name="complexity"
-                                            onChange={(event) =>
-                                                form.setData('complexity', event.target.value as TaskComplexity)
-                                            }
-                                            value={form.data.complexity}
-                                        >
-                                            <option value="LOW">简单</option>
-                                            <option value="MEDIUM">中等</option>
-                                            <option value="HIGH">复杂</option>
-                                        </NativeSelect>
+                                        <OptionPicker label="复杂度" value={form.data.complexity}
+                                            options={complexityOptions.filter(item => item.value !== 'ALL')}
+                                            onChange={value => form.setData('complexity', value as TaskComplexity)} />
                                     </Field>
                                 </div>
 
@@ -302,18 +307,9 @@ export default function TaskIndex({
                                     </Field>
 
                                     <Field label="影响范围" message={form.errors.impactScope} required>
-                                        <NativeSelect
-                                            className="w-full min-w-0"
-                                            name="impactScope"
-                                            onChange={(event) =>
-                                                form.setData('impactScope', event.target.value as TaskImpactScope)
-                                            }
-                                            value={form.data.impactScope}
-                                        >
-                                            <option value="DEPARTMENT">本部门</option>
-                                            <option value="DIVISION">本 Division</option>
-                                            <option value="COMPANY">全公司</option>
-                                        </NativeSelect>
+                                        <OptionPicker label="影响范围" value={form.data.impactScope}
+                                            options={[{ value: 'DEPARTMENT', label: '本部门' }, { value: 'DIVISION', label: '本 Division' }, { value: 'COMPANY', label: '全公司' }]}
+                                            onChange={value => form.setData('impactScope', value as TaskImpactScope)} />
                                     </Field>
                                 </div>
 
@@ -447,7 +443,7 @@ export default function TaskIndex({
                 </Dialog>
             }
             activeNav="tasks"
-            subtitle="所有公开任务 · 可投标 · 支持状态、复杂度和关键词筛选"
+            subtitle="所有公开任务 · 可投标 · 支持系统、状态、复杂度和关键词筛选"
             title="任务大厅"
         >
             {flash?.success ? (
@@ -476,21 +472,12 @@ export default function TaskIndex({
                             />
                         </div>
 
-                        <div className="relative min-w-0 lg:w-44">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#9ca3af]">
-                                复杂度：
-                            </span>
-                            <NativeSelect
-                                className="w-full pl-[4.5rem]"
-                                defaultValue={filters.complexity}
-                                name="complexity"
-                            >
-                                {complexityOptions.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                        <div className="min-w-0 lg:w-60">
+                            <SystemPicker key={filters.system} value={filters.system} />
+                        </div>
+                        <div className="min-w-0 lg:w-44">
+                            <OptionPicker label="复杂度" name="complexity" prefix options={complexityOptions}
+                                value={complexity} onChange={setComplexity} />
                         </div>
 
                         <Button type="submit">查询</Button>
@@ -560,6 +547,7 @@ export default function TaskIndex({
                                                     impactScope={task.impactScope}
                                                     isUrgent={task.isUrgent}
                                                 />
+                                                <SystemLabel name={task.systemName} />
                                             </div>
 
                                             <RichTextViewer

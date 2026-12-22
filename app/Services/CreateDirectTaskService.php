@@ -32,6 +32,7 @@ class CreateDirectTaskService
         private readonly PersonnelClient $personnel,
         private readonly RichTextSanitizer $richTextSanitizer,
         private readonly SnowflakeId $ids,
+        private readonly RegisterDevelopmentTaskService $development,
     ) {}
 
     /**
@@ -58,6 +59,7 @@ class CreateDirectTaskService
 
         DB::transaction(function () use ($attachments, $members, $paymentAccount, $user, $validated): void {
             $task = $this->createTask($validated, $paymentAccount, $user, $members['owner']->employeeNo());
+            $this->development->execute($task, $validated['system'], [$members['owner'], ...$members['collaborators']]);
 
             $this->saveAssignees($task, $members['owner'], $members['collaborators']);
             $this->saveAttachments($task, $attachments, $user);

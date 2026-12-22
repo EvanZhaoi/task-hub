@@ -263,6 +263,8 @@ export default function TaskShow({
                     <Card>
                         <CardContent className="space-y-3 p-5">
                             <SectionTitle title="任务信息" />
+                            <InfoItem label="关联系统" value={task.systemName} />
+                            {task.systemOwner && <InfoItem label="系统 Owner" value={task.systemOwner} />}
                             <InfoItem label="付款账号" value={task.paymentAccountName ?? task.paymentAccountId} />
                             <InfoItem label="付款部门" value={task.paymentDepartmentName ?? '-'} />
                             <InfoItem label="发布时间" value={task.createdAt ?? '-'} />

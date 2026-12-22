@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DevelopmentSystem;
+use App\Models\TaskDevelopment;
+
 use App\Integrations\Personnel\PersonnelClient;
 use App\Integrations\Personnel\PersonnelException;
 use App\Models\TaskAssignee;
@@ -40,6 +43,8 @@ class AssignedTaskController extends Controller
                 ->orderByRaw("role = 'OWNER' DESC")
                 ->orderBy('id')]);
 
+        $query->with('task.development');
+        TaskDevelopment::filter($query, $filters['system']);
         if ($filters['keyword'] !== '') {
             $keyword = $this->likeKeyword($filters['keyword']);
             $query->where(fn (Builder $query): Builder => $query
@@ -61,6 +66,7 @@ class AssignedTaskController extends Controller
 
         return Inertia::render('MyTasks/Assignments', [
             'filters' => $filters,
+            'systems' => DevelopmentSystem::options(),
             'assignments' => $this->pagination(
                 $paginator,
                 fn (TaskAssignee $assignment): array => $this->item($assignment, $names, $richTextSanitizer),
@@ -76,6 +82,7 @@ class AssignedTaskController extends Controller
         $status = (string) $request->query('status', 'ALL');
 
         return [
+            'system' => $request->string('system')->toString(),
             'keyword' => trim((string) $request->query('keyword', '')),
             'status' => in_array($status, self::STATUSES, true) ? $status : 'ALL',
         ];
@@ -91,6 +98,7 @@ class AssignedTaskController extends Controller
         return [
             'taskId' => (string) $assignment->task_id,
             'title' => $task?->title ?? '任务已不可用',
+            'systemName' => $task?->development?->system_name_snapshot ?? '未设置',
             'description' => $richTextSanitizer->clean($task?->description),
             'status' => $task?->status ?? 'CANCELLED',
             'role' => $assignment->role,

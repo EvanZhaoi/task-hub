@@ -32,6 +32,7 @@ class StoreTaskRequest extends FormRequest
     {
         return [
             // 发布方式决定任务进入 OPEN 招标，还是直接进入 ASSIGNED。
+            'system' => ['required', 'string', 'regex:/^(NEW|OTHER|[1-9][0-9]{0,17})$/D'],
             'assignmentType' => ['required', 'string', Rule::in(['BIDDING', 'DIRECT'])],
             // 标题用于列表和详情首屏展示，限制长度与 schema.sql 中 task.title 一致。
             'title' => ['required', 'string', 'max:200'],
@@ -84,6 +85,7 @@ class StoreTaskRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'system.*' => '请选择关联系统、新系统开发或其他。',
             'assignmentType.required' => '请选择任务发布方式。',
             'assignmentType.string' => '任务发布方式格式不正确。',
             'assignmentType.in' => '任务发布方式只能选择招标任务或直接指派。',

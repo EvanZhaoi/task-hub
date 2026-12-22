@@ -2,16 +2,14 @@ import { Link, usePage } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { AccountMenu } from '@/components/common/AccountMenu';
 import { Button } from '@/components/ui/button';
-import { UserAvatar } from '@/components/common/UserAvatar';
 import { cn } from '@/lib/utils';
-import { csrfToken } from '@/utils/csrf';
-import { formatDepartmentName } from '@/utils/personnel';
 import type { SharedPageProps } from '@/types/page';
 
 type AppLayoutProps = {
     // 我的任务使用下拉菜单承载三个独立页面，不在顶部横向占用三个导航位置。
-    activeNav: 'tasks' | 'my-tasks';
+    activeNav: 'tasks' | 'my-tasks' | 'systems';
     // actions 用于放页面级操作按钮，例如任务大厅的“发布任务”。
     actions?: ReactNode;
     // children 是具体业务页面内容，布局只负责外壳、导航和标题区域。
@@ -29,13 +27,6 @@ const myTaskItems = [
 export default function AppLayout({ actions, activeNav, children, subtitle, title }: AppLayoutProps) {
     // auth 来自 Inertia 全局共享 props，后端来源是 Laravel Session。
     const page = usePage<SharedPageProps>();
-    const { auth } = page.props;
-    const user = auth?.user;
-    const roles = auth?.roles ?? [];
-    // 优先展示姓名；没有姓名时展示工号；都没有说明 Session 中没有可展示用户信息。
-    const userLabel = user?.siteUser?.displayName ?? user?.displayName ?? user?.employeeNo ?? '未识别用户';
-    const departmentLabel =
-        formatDepartmentName(user?.siteUser?.departmentName ?? user?.departmentName) || '未同步部门';
     // 只取 pathname 判断下拉菜单当前项，查询条件变化不影响导航选中状态。
     const currentPath = page.url.split('?')[0];
     const [isMyTasksOpen, setIsMyTasksOpen] = useState(false);
@@ -71,8 +62,8 @@ export default function AppLayout({ actions, activeNav, children, subtitle, titl
 
     return (
         <main className="min-h-screen bg-[#f7f7f8] text-[#1a1a1a]">
-            <header className="sticky top-0 z-20 border-b border-[#e5e7eb] bg-white/95 px-6 py-3 backdrop-blur">
-                <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+            <header className="sticky top-0 z-20 border-b border-[#e5e7eb] bg-white/95 px-3 py-3 sm:px-6 backdrop-blur">
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-1 sm:gap-4">
                     <div className="flex items-center gap-3">
                         <div className="flex size-8 items-center justify-center rounded-md bg-[#5e6ad2] text-sm font-bold text-white">
                             T
@@ -137,31 +128,7 @@ export default function AppLayout({ actions, activeNav, children, subtitle, titl
                         </div>
                     </nav>
 
-                    <div className="flex items-center gap-3">
-                        {/* 头像只使用本据点人员列表中的 ID；没有头像时自动显示姓名首字符。 */}
-                        <UserAvatar
-                            avatarId={user?.siteUser?.avatarId}
-                            displayName={userLabel}
-                            employeeNo={user?.employeeNo}
-                            size="md"
-                        />
-                        <div className="hidden text-right md:block">
-                            <div className="text-sm font-medium">{userLabel}</div>
-                            <div className="text-xs text-[#6e6e80]">
-                                {departmentLabel}
-                                {roles.length > 0 ? ` · ${roles.join(' / ')}` : ''}
-                            </div>
-                        </div>
-
-                        <form action="/logout" method="POST">
-                            {/* 原生表单退出会触发浏览器顶层导航，避免 Inertia Ajax 跟随外部 SSO 302 引发 CORS。 */}
-                            <input name="_token" type="hidden" value={csrfToken()} />
-
-                            <Button size="sm" type="submit" variant="outline">
-                                退出
-                            </Button>
-                        </form>
-                    </div>
+                    <AccountMenu />
                 </div>
             </header>
 

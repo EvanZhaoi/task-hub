@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DevelopmentSystem;
+use App\Models\TaskDevelopment;
+
 use App\Integrations\Personnel\PersonnelClient;
 use App\Integrations\Personnel\PersonnelException;
 use App\Models\Bid;
@@ -34,6 +37,8 @@ class MyBidController extends Controller
                 ->orderByRaw("role = 'OWNER' DESC")
                 ->orderBy('id')]);
 
+        $query->with('task.development');
+        TaskDevelopment::filter($query, $filters['system'], 'bid.task_id');
         if ($filters['keyword'] !== '') {
             $keyword = $this->likeKeyword($filters['keyword']);
             $query->where(fn (Builder $query): Builder => $query
@@ -50,6 +55,7 @@ class MyBidController extends Controller
 
         return Inertia::render('MyTasks/Bids', [
             'filters' => $filters,
+            'systems' => DevelopmentSystem::options(),
             'bids' => $this->pagination($paginator, fn (Bid $bid): array => $this->item($bid, $employeeNo, $names)),
         ]);
     }
@@ -62,6 +68,7 @@ class MyBidController extends Controller
         $status = (string) $request->query('status', 'ALL');
 
         return [
+            'system' => $request->string('system')->toString(),
             'keyword' => trim((string) $request->query('keyword', '')),
             'status' => in_array($status, self::STATUSES, true) ? $status : 'ALL',
         ];
@@ -78,6 +85,7 @@ class MyBidController extends Controller
             'id' => (string) $bid->id,
             'taskId' => (string) $bid->task_id,
             'taskTitle' => $bid->task?->title ?? '任务已不可用',
+            'systemName' => $bid->task?->development?->system_name_snapshot ?? '未设置',
             'taskStatus' => $bid->task?->status,
             'status' => $bid->status,
             'role' => $currentMember?->role ?? 'COLLABORATOR',
