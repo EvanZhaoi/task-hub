@@ -352,7 +352,11 @@ function PlaceBidDialog({ canPlaceBid, currentEmployeeNo, personnelOptions, retu
             <DialogTrigger asChild>
                 <Button type="button">我要投标</Button>
             </DialogTrigger>
-            <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col overflow-hidden p-0">
+            <DialogContent
+                className="flex max-h-[90vh] max-w-2xl flex-col overflow-hidden p-0"
+                // 切换日历或误点遮罩时，不触发关闭后的投标表单及附件重置。
+                onInteractOutside={(event) => event.preventDefault()}
+            >
                 <DialogHeader className="mb-0 rounded-t-lg border-b border-[#e5e7eb] bg-[#fbfbfc] px-6 py-4">
                     <DialogTitle>提交投标</DialogTitle>
                     <DialogDescription>

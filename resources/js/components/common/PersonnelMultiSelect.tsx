@@ -169,6 +169,12 @@ export function PersonnelMultiSelect({
                         disabled={disabled || options.length === 0}
                         onChange={(event) => setKeyword(event.target.value)}
                         onFocus={() => setShowOptions(true)}
+                        onKeyDown={(event) => {
+                            // 人员搜索框在业务表单内，回车不能触发发布或投标；保留输入法选词。
+                            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                event.preventDefault();
+                            }
+                        }}
                         placeholder={options.length === 0 ? '人员列表暂不可用' : placeholder}
                         type="search"
                         value={keyword}

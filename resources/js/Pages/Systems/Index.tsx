@@ -152,7 +152,11 @@ export default function Directory({ systems, people, developers }: DirectoryProp
             </div>
             {/* Owner 下拉挂载在 body，避免外层焦点锁抢回搜索焦点；背景点击仍由遮罩拦截。 */}
             <Dialog modal={false} open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-md">
+                <DialogContent
+                    className="max-w-md"
+                    // 切换 Owner 浮层或误点遮罩时，不丢弃已填写的系统信息。
+                    onInteractOutside={(event) => event.preventDefault()}
+                >
                     <DialogTitle>{editing ? '编辑系统' : '新增系统'}</DialogTitle>
                     <DialogDescription className="mt-1">停用的系统仅保留历史任务查询。</DialogDescription>
                     <form
