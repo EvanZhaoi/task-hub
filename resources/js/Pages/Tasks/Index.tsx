@@ -193,7 +193,11 @@ export default function TaskIndex({
                     <DialogTrigger asChild>
                         <Button type="button">发布任务</Button>
                     </DialogTrigger>
-                    <DialogContent className="flex max-h-[90vh] max-w-3xl flex-col overflow-hidden p-0">
+                    <DialogContent
+                        className="flex max-h-[90vh] max-w-3xl flex-col overflow-hidden p-0"
+                        // 浮层切换焦点或误点遮罩时保留草稿，避免触发关闭后的表单重置。
+                        onInteractOutside={(event) => event.preventDefault()}
+                    >
                         <DialogHeader className="mb-0 rounded-t-lg border-b border-[#e5e7eb] bg-[#fbfbfc] px-6 py-4">
                             <DialogTitle>发布任务</DialogTitle>
                             <DialogDescription>

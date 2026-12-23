@@ -30,7 +30,8 @@ export function OptionPicker({ label, options, value, onChange, name, prefix, se
         <>
             {name && <input type="hidden" name={name} value={value} />}
             <Popover
-                modal
+                // 不锁定外层表单，点击其他字段时只收起选项，不关闭父弹窗。
+                modal={false}
                 open={open}
                 onOpenChange={(next) => {
                     setOpen(next);
